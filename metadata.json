@@ -1,0 +1,6 @@
+{
+  "name": "สมุดเงิน - บัญชีการเงินส่วนบุคคล",
+  "description": "เว็บแอปพลิเคชันบริหารบัญชีการเงินส่วนบุคคล บันทึกรายรับรายจ่าย งบประมาณ และรายงานทางการเงินครบวงจร",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

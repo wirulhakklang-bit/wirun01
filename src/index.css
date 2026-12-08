@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    font-family: "IBM Plex Sans Thai", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  body {
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+.font-numeric {
+  font-family: "Plus Jakarta Sans", "IBM Plex Sans Thai", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.font-mono-num {
+  font-family: "IBM Plex Mono", "IBM Plex Sans Thai", monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}

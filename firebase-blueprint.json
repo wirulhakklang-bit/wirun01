@@ -1,0 +1,389 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private profile and preferences for an authenticated personal finance user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name in Thai or English.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Authenticated user email address.",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Profile avatar URL or empty string.",
+          "maxLength": 500
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["THB"],
+          "description": "Primary currency code."
+        },
+        "dateFormat": {
+          "type": "string",
+          "enum": ["thai_be", "thai_ce"],
+          "description": "Thai Buddhist Era or Common Era date formatting preference."
+        },
+        "monthlySavingsGoal": {
+          "type": "number",
+          "description": "Target monthly savings amount in THB."
+        },
+        "categoriesSeeded": {
+          "type": "boolean",
+          "description": "Whether initial default Thai categories were seeded once for this user."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when user profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when user profile was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "photoURL",
+        "currency",
+        "dateFormat",
+        "monthlySavingsGoal",
+        "categoriesSeeded",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Income or expense category owned by a user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner user UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Category display name.",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "type": {
+          "type": "string",
+          "enum": ["income", "expense"],
+          "description": "Whether this category is for income or expense."
+        },
+        "color": {
+          "type": "string",
+          "description": "Hex color string for category chart and icon tint.",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "icon": {
+          "type": "string",
+          "description": "Icon identifier key.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "isDefault": {
+          "type": "boolean",
+          "description": "True if created as part of starter categories."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "type",
+        "color",
+        "icon",
+        "isDefault",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "A single personal income or expense entry.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner user UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["income", "expense"],
+          "description": "Transaction direction."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Positive transaction amount in THB."
+        },
+        "categoryId": {
+          "type": "string",
+          "description": "ID of the category.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "categoryName": {
+          "type": "string",
+          "description": "Snapshot of category name.",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "categoryColor": {
+          "type": "string",
+          "description": "Snapshot of category hex color.",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "categoryIcon": {
+          "type": "string",
+          "description": "Snapshot of category icon key.",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "Short item title or description.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional additional note.",
+          "maxLength": 500
+        },
+        "dateKey": {
+          "type": "string",
+          "description": "Local date string YYYY-MM-DD.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "timeKey": {
+          "type": "string",
+          "description": "Local time string HH:mm.",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^\\d{2}:\\d{2}$"
+        },
+        "occurredAtMs": {
+          "type": "number",
+          "description": "Epoch milliseconds for deterministic sorting and period filtering."
+        },
+        "hasReceipt": {
+          "type": "boolean",
+          "description": "Whether an attachment exists in receipts subcollection."
+        },
+        "receiptId": {
+          "type": "string",
+          "description": "Receipt document ID or empty string.",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated."
+        }
+      },
+      "required": [
+        "userId",
+        "type",
+        "amount",
+        "categoryId",
+        "categoryName",
+        "categoryColor",
+        "categoryIcon",
+        "title",
+        "note",
+        "dateKey",
+        "timeKey",
+        "occurredAtMs",
+        "hasReceipt",
+        "receiptId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Receipt": {
+      "title": "Receipt",
+      "description": "Compressed receipt or transfer slip image linked to a transaction.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner user UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "transactionId": {
+          "type": "string",
+          "description": "Associated transaction ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "imageData": {
+          "type": "string",
+          "description": "Base64 JPEG data URL compressed below 400KB.",
+          "minLength": 20,
+          "maxLength": 400000
+        },
+        "fileName": {
+          "type": "string",
+          "description": "Original file name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when uploaded."
+        }
+      },
+      "required": [
+        "userId",
+        "transactionId",
+        "imageData",
+        "fileName",
+        "createdAt"
+      ]
+    },
+    "Budget": {
+      "title": "Budget",
+      "description": "Monthly budget limit for overall spending or a specific expense category.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner user UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "monthKey": {
+          "type": "string",
+          "description": "Target month YYYY-MM.",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^\\d{4}-\\d{2}$"
+        },
+        "categoryId": {
+          "type": "string",
+          "description": "Category ID or 'overall' for total monthly budget.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "categoryName": {
+          "type": "string",
+          "description": "Display label for the budgeted scope.",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "limitAmount": {
+          "type": "number",
+          "description": "Positive monthly spending limit in THB."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated."
+        }
+      },
+      "required": [
+        "userId",
+        "monthKey",
+        "categoryId",
+        "categoryName",
+        "limitAmount",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "User private profile, preferences, and PII."
+    },
+    "/users/{userId}/categories/{categoryId}": {
+      "schema": {
+        "$ref": "#/entities/Category"
+      },
+      "description": "User-owned income and expense categories."
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": {
+        "$ref": "#/entities/Transaction"
+      },
+      "description": "User-owned income and expense transaction records."
+    },
+    "/users/{userId}/receipts/{receiptId}": {
+      "schema": {
+        "$ref": "#/entities/Receipt"
+      },
+      "description": "Compressed receipt/slip images linked to transactions."
+    },
+    "/users/{userId}/budgets/{budgetId}": {
+      "schema": {
+        "$ref": "#/entities/Budget"
+      },
+      "description": "Monthly overall and category-level spending budgets."
+    }
+  }
+}

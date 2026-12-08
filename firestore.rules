@@ -1,0 +1,335 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =====================================================================
+    // Global Hardened Helpers
+    // =====================================================================
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function hasValidParentUser(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId)) &&
+             get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid;
+    }
+
+    // =====================================================================
+    // Validation Blueprints (Anti-Update-Gap)
+    // =====================================================================
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+               'uid', 'displayName', 'email', 'photoURL',
+               'currency', 'dateFormat', 'monthlySavingsGoal',
+               'categoriesSeeded', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'uid', 'displayName', 'email', 'photoURL',
+               'currency', 'dateFormat', 'monthlySavingsGoal',
+               'categoriesSeeded', 'createdAt', 'updatedAt'
+             ]) &&
+             data.uid is string &&
+             data.uid == userId &&
+             data.uid == request.auth.uid &&
+             isValidId(data.uid) &&
+             data.displayName is string &&
+             data.displayName.size() >= 1 &&
+             data.displayName.size() <= 80 &&
+             data.email is string &&
+             data.email.size() >= 3 &&
+             data.email.size() <= 160 &&
+             data.photoURL is string &&
+             data.photoURL.size() <= 500 &&
+             data.currency == 'THB' &&
+             data.dateFormat in ['thai_be', 'thai_ce'] &&
+             (data.monthlySavingsGoal is int || data.monthlySavingsGoal is float) &&
+             data.monthlySavingsGoal >= 0 &&
+             data.monthlySavingsGoal <= 1000000000 &&
+             data.categoriesSeeded is bool &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidCategory(data, userId) {
+      return data.keys().hasAll([
+               'userId', 'name', 'type', 'color', 'icon',
+               'isDefault', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'name', 'type', 'color', 'icon',
+               'isDefault', 'createdAt', 'updatedAt'
+             ]) &&
+             data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             isValidId(data.userId) &&
+             data.name is string &&
+             data.name.size() >= 1 &&
+             data.name.size() <= 50 &&
+             data.type in ['income', 'expense'] &&
+             data.color is string &&
+             data.color.size() == 7 &&
+             data.color.matches('^#[0-9A-Fa-f]{6}$') &&
+             data.icon is string &&
+             data.icon.size() >= 1 &&
+             data.icon.size() <= 32 &&
+             data.icon.matches('^[a-zA-Z0-9_\\-]+$') &&
+             data.isDefault is bool &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidTransaction(data, userId) {
+      return data.keys().hasAll([
+               'userId', 'type', 'amount', 'categoryId', 'categoryName',
+               'categoryColor', 'categoryIcon', 'title', 'note',
+               'dateKey', 'timeKey', 'occurredAtMs', 'hasReceipt',
+               'receiptId', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'type', 'amount', 'categoryId', 'categoryName',
+               'categoryColor', 'categoryIcon', 'title', 'note',
+               'dateKey', 'timeKey', 'occurredAtMs', 'hasReceipt',
+               'receiptId', 'createdAt', 'updatedAt'
+             ]) &&
+             data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             isValidId(data.userId) &&
+             data.type in ['income', 'expense'] &&
+             (data.amount is int || data.amount is float) &&
+             data.amount > 0 &&
+             data.amount <= 1000000000 &&
+             isValidId(data.categoryId) &&
+             data.categoryName is string &&
+             data.categoryName.size() >= 1 &&
+             data.categoryName.size() <= 50 &&
+             data.categoryColor is string &&
+             data.categoryColor.size() == 7 &&
+             data.categoryColor.matches('^#[0-9A-Fa-f]{6}$') &&
+             data.categoryIcon is string &&
+             data.categoryIcon.size() >= 1 &&
+             data.categoryIcon.size() <= 32 &&
+             data.categoryIcon.matches('^[a-zA-Z0-9_\\-]+$') &&
+             data.title is string &&
+             data.title.size() >= 1 &&
+             data.title.size() <= 120 &&
+             data.note is string &&
+             data.note.size() <= 500 &&
+             data.dateKey is string &&
+             data.dateKey.size() == 10 &&
+             data.dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+             data.timeKey is string &&
+             data.timeKey.size() == 5 &&
+             data.timeKey.matches('^\\d{2}:\\d{2}$') &&
+             (data.occurredAtMs is int || data.occurredAtMs is float) &&
+             data.occurredAtMs > 0 &&
+             data.hasReceipt is bool &&
+             data.receiptId is string &&
+             data.receiptId.size() <= 128 &&
+             (data.receiptId == '' || isValidId(data.receiptId)) &&
+             data.hasReceipt == (data.receiptId != '') &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidReceipt(data, userId) {
+      return data.keys().hasAll([
+               'userId', 'transactionId', 'imageData', 'fileName', 'createdAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'transactionId', 'imageData', 'fileName', 'createdAt'
+             ]) &&
+             data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             isValidId(data.userId) &&
+             isValidId(data.transactionId) &&
+             data.imageData is string &&
+             data.imageData.size() >= 20 &&
+             data.imageData.size() <= 400000 &&
+             data.imageData.matches('^data:image/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$') &&
+             data.fileName is string &&
+             data.fileName.size() >= 1 &&
+             data.fileName.size() <= 120 &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidBudget(data, userId) {
+      return data.keys().hasAll([
+               'userId', 'monthKey', 'categoryId', 'categoryName',
+               'limitAmount', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'monthKey', 'categoryId', 'categoryName',
+               'limitAmount', 'createdAt', 'updatedAt'
+             ]) &&
+             data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             isValidId(data.userId) &&
+             data.monthKey is string &&
+             data.monthKey.size() == 7 &&
+             data.monthKey.matches('^\\d{4}-\\d{2}$') &&
+             isValidId(data.categoryId) &&
+             data.categoryName is string &&
+             data.categoryName.size() >= 1 &&
+             data.categoryName.size() <= 50 &&
+             (data.limitAmount is int || data.limitAmount is float) &&
+             data.limitAmount > 0 &&
+             data.limitAmount <= 1000000000 &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    // =====================================================================
+    // Collection Rules
+    // =====================================================================
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId) && existing().uid == request.auth.uid;
+      allow list: if false;
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().createdAt == request.time &&
+                       incoming().updatedAt == request.time;
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().uid == existing().uid &&
+                       incoming().email == existing().email &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt == request.time && (
+                         // Action 1: Update profile & preferences
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'displayName', 'photoURL', 'currency', 'dateFormat',
+                           'monthlySavingsGoal', 'updatedAt'
+                         ]) ||
+                         // Action 2: Mark starter categories seeded
+                         (
+                           existing().categoriesSeeded == false &&
+                           incoming().categoriesSeeded == true &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'categoriesSeeded', 'updatedAt'
+                           ])
+                         )
+                       );
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /categories/{categoryId} {
+        allow get: if isOwner(userId) && isValidId(categoryId) && existing().userId == request.auth.uid && hasValidParentUser(userId);
+        allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+                         isValidId(categoryId) &&
+                         isValidCategory(incoming(), userId) &&
+                         incoming().createdAt == request.time &&
+                         incoming().updatedAt == request.time &&
+                         hasValidParentUser(userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(categoryId) &&
+                         isValidCategory(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt == request.time &&
+                         hasValidParentUser(userId) && (
+                           // Action: Edit category display attributes
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'name', 'type', 'color', 'icon', 'updatedAt'
+                           ])
+                         );
+        allow delete: if isOwner(userId) && isValidId(categoryId) && existing().userId == request.auth.uid && hasValidParentUser(userId);
+      }
+
+      match /transactions/{transactionId} {
+        allow get: if isOwner(userId) && isValidId(transactionId) && existing().userId == request.auth.uid && hasValidParentUser(userId);
+        allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+                         isValidId(transactionId) &&
+                         isValidTransaction(incoming(), userId) &&
+                         incoming().createdAt == request.time &&
+                         incoming().updatedAt == request.time &&
+                         hasValidParentUser(userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(transactionId) &&
+                         isValidTransaction(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt == request.time &&
+                         hasValidParentUser(userId) && (
+                           // Action: Edit transaction details or receipt link
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'type', 'amount', 'categoryId', 'categoryName',
+                             'categoryColor', 'categoryIcon', 'title', 'note',
+                             'dateKey', 'timeKey', 'occurredAtMs', 'hasReceipt',
+                             'receiptId', 'updatedAt'
+                           ])
+                         );
+        allow delete: if isOwner(userId) && isValidId(transactionId) && existing().userId == request.auth.uid && hasValidParentUser(userId);
+      }
+
+      match /receipts/{receiptId} {
+        allow get: if isOwner(userId) && isValidId(receiptId) && existing().userId == request.auth.uid && hasValidParentUser(userId);
+        allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+                         isValidId(receiptId) &&
+                         isValidReceipt(incoming(), userId) &&
+                         incoming().createdAt == request.time &&
+                         hasValidParentUser(userId);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(receiptId) && existing().userId == request.auth.uid && hasValidParentUser(userId);
+      }
+
+      match /budgets/{budgetId} {
+        allow get: if isOwner(userId) && isValidId(budgetId) && existing().userId == request.auth.uid && hasValidParentUser(userId);
+        allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+                         isValidId(budgetId) &&
+                         isValidBudget(incoming(), userId) &&
+                         incoming().createdAt == request.time &&
+                         incoming().updatedAt == request.time &&
+                         hasValidParentUser(userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(budgetId) &&
+                         isValidBudget(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().monthKey == existing().monthKey &&
+                         incoming().categoryId == existing().categoryId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt == request.time &&
+                         hasValidParentUser(userId) && (
+                           // Action: Adjust monthly budget limit
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'categoryName', 'limitAmount', 'updatedAt'
+                           ])
+                         );
+        allow delete: if isOwner(userId) && isValidId(budgetId) && existing().userId == request.auth.uid && hasValidParentUser(userId);
+      }
+    }
+  }
+}
